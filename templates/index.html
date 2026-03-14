@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Caption Generator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            color: #1a1a2e;
+        }
+
+        header p {
+            color: #555;
+            margin-top: 8px;
+            font-size: 1rem;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            padding: 36px;
+            width: 100%;
+            max-width: 560px;
+        }
+
+        .upload-area {
+            border: 2px dashed #c0c8d8;
+            border-radius: 12px;
+            padding: 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            position: relative;
+        }
+
+        .upload-area:hover {
+            border-color: #4f77e0;
+            background: #f5f8ff;
+        }
+
+        .upload-area input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .upload-icon {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+        }
+
+        .upload-area p {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .upload-area .file-name {
+            margin-top: 10px;
+            font-weight: 600;
+            color: #4f77e0;
+            font-size: 0.9rem;
+            word-break: break-all;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            margin-top: 20px;
+            padding: 14px;
+            background: #4f77e0;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn:hover {
+            background: #3a5fc8;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            background: #a0b0d0;
+            cursor: not-allowed;
+        }
+
+        .result-section {
+            margin-top: 36px;
+        }
+
+        .result-section h2 {
+            font-size: 1.1rem;
+            color: #333;
+            margin-bottom: 16px;
+        }
+
+        .result-image {
+            width: 100%;
+            border-radius: 10px;
+            object-fit: cover;
+            max-height: 320px;
+            display: block;
+            border: 1px solid #e0e4ec;
+        }
+
+        .caption-box {
+            margin-top: 20px;
+            background: #f5f8ff;
+            border-left: 4px solid #4f77e0;
+            border-radius: 8px;
+            padding: 16px 20px;
+        }
+
+        .caption-box .label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #4f77e0;
+            margin-bottom: 6px;
+        }
+
+        .caption-box p {
+            font-size: 1.05rem;
+            color: #1a1a2e;
+            line-height: 1.6;
+        }
+
+        .error-box {
+            margin-top: 20px;
+            background: #fff0f0;
+            border-left: 4px solid #e05555;
+            border-radius: 8px;
+            padding: 16px 20px;
+            color: #c0392b;
+            font-size: 0.95rem;
+        }
+
+        .spinner {
+            display: none;
+            width: 22px;
+            height: 22px;
+            border: 3px solid rgba(255,255,255,0.4);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Image Caption Generator</h1>
+        <p>Upload an image and let AI describe it for you.</p>
+    </header>
+
+    <div class="card">
+        <form id="upload-form" action="/submit" method="POST" enctype="multipart/form-data">
+            <div class="upload-area" id="upload-area">
+                <div class="upload-icon">&#128247;</div>
+                <p>Click or drag &amp; drop an image here</p>
+                <p style="font-size:0.8rem; color:#999; margin-top:4px;">PNG, JPG, JPEG, WEBP supported</p>
+                <div class="file-name" id="file-name"></div>
+                <input type="file" name="image" id="image-input" accept="image/*" required>
+            </div>
+
+            <button type="submit" class="btn" id="submit-btn">
+                <span id="btn-text">Generate Caption</span>
+                <div class="spinner" id="spinner"></div>
+            </button>
+        </form>
+
+        {% if caption %}
+        <div class="result-section">
+            <h2>Result</h2>
+            <img src="{{ image_url }}" alt="Uploaded image" class="result-image">
+            <div class="caption-box">
+                <div class="label">Generated Caption</div>
+                <p>{{ caption }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="error-box">
+            {{ error }}
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        const input = document.getElementById('image-input');
+        const fileNameEl = document.getElementById('file-name');
+        const form = document.getElementById('upload-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const btnText = document.getElementById('btn-text');
+        const spinner = document.getElementById('spinner');
+
+        input.addEventListener('change', () => {
+            if (input.files.length > 0) {
+                fileNameEl.textContent = input.files[0].name;
+            } else {
+                fileNameEl.textContent = '';
+            }
+        });
+
+        form.addEventListener('submit', () => {
+            btnText.style.display = 'none';
+            spinner.style.display = 'block';
+            submitBtn.disabled = true;
+        });
+    </script>
+
+</body>
+</html>
